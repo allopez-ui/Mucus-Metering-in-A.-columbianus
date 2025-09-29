@@ -1,0 +1,107 @@
+---
+title: "Slugs Final GLMM"
+author: "Allyson Lopez Garcia and Mallori Lloyd"
+date: "2025-07-30"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r}
+#Loading packages
+
+library(dplyr)
+library(ggplot2)
+library(emmeans)
+library(lme4)
+library(lmerTest)
+library(maps)
+library(sf)
+library(rnaturalearth)
+library(ggtext)
+library(ggspatial)
+library(rnaturalearthdata)
+```
+
+
+```{r}
+#Loading data
+data1 = read.csv("Slugs Final Data R.csv")
+```
+
+```{r}
+# Generalized Linear Mixed Model
+model <- lmer(Mucus.per.gram ~ Treatment + Day + (1 | ID), 
+               data = data1)
+
+summary(model)
+plot(model)
+```
+
+```{r}
+# ANOVA for F-values 
+anova(model)
+```
+
+```{r}
+# Calculate Confidence Intervals
+confint(model)
+```
+
+
+```{r}
+# Pairwise comparison
+
+emms = emmeans(model, "Treatment")
+contrast(emms, "pairwise", adjust = "Tukey")
+plot(emms, xlab = "Estimated Marginal Means")
+summary(emms)
+
+```
+
+```{r}
+#Boxplot containing final data
+
+data1$Treatment = factor(data1$Treatment, levels = c("No Attack", "Low Attack", "High Attack"))
+ggplot(data1, aes(x = Treatment, y = Mucus.per.gram, fill = Treatment)) +
+  geom_boxplot(notch = FALSE, outliers = F) +
+  geom_jitter(width = 0.2, alpha = 0.6, shape = 15, color = "black") +
+  scale_fill_manual(values = c("No Attack" = "#F7A8B8", 
+                               "Low Attack" = "#38B6FF", 
+                               "High Attack" = "#FFD93D")) +
+  labs(x = "Attack Intensity",
+       y = "Mucus Produced",
+       color = "Stress") +
+  theme_classic(base_size = 14) +
+  theme(
+    axis.text = element_text(color = "black", size = 14),
+    axis.title = element_text(color = "black", size = 16, face = "bold"),
+    legend.position = "right"
+  )
+  theme(legend.position = "right")
+```
+
+```{r}
+#Map figure
+world = ne_countries(scale = "medium", returnclass = "sf")
+states = ne_states(country = "United States of America", returnclass = "sf")
+df = data.frame(lon = -122.662119, lat = 48.420447)
+a = ggplot(data = world) +
+    geom_sf() +
+    geom_sf(data = states,
+            linewidth = 0.8,
+            fill = "white") +
+geom_point(data = df, aes(x = -122.662119, y = 48.420447), size = 2, 
+        shape = 23, fill = "red") +
+  annotation_scale(location = "bl", style = "ticks", width_hint = 0.22, pad_x = unit(0.25, "cm"), pad_y = unit(0.25, "cm"))+
+  annotation_north_arrow(location = "bl", which_north = "true", 
+        pad_x = unit(0.25, "in"), pad_y = unit(0.25, "in"),
+        style = north_arrow_fancy_orienteering) +
+  labs(x = "Longitude", y = "Latitude")+
+    coord_sf(xlim = c(-128, -116.4), ylim = c(41.8, 49.10), expand = FALSE) +
+    theme_classic()
+a
+ggsave("my_map.png", plot = a, dpi = 300)
+
+```
+

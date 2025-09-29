@@ -1,0 +1,94 @@
+---
+title: "A. columbianis Rosario 2025"
+author: "Allyson Lopez Garcia"
+date: "2025-07-16"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r}
+#Loading packages
+
+library(dplyr)
+library(ggplot2)
+library(emmeans)
+```
+
+```{r}
+#Reading data and setting data frame
+
+data1 = read.csv("Proof of Concept CSV.csv")
+```
+
+```{r}
+#Testing for normality
+
+hist(data1$Mucus.per.gram, main = "Mucus Production Distribution", xlab = "Mucus per gram", ylab = "Frequency")
+shapiro.test(data1$Mucus.per.gram)
+```
+
+```{r}
+# Log transformation for normality (only use if data is skewed)
+
+# data1 = data1 %>% mutate(log_mucus = abs(log10(Mucus.per.gram)))
+# 
+# hist(data1$log_mucus, main = "Mucus Production Distribution")
+# # shapiro.test(data1$log_mucus)$p.value
+# a=shapiro.test(data1$log_mucus)
+# a
+```
+
+```{r}
+# General Linear Model
+
+model = glm(Mucus.per.gram ~ Treatment + Day, data = data1)
+summary(model)
+plot(model)
+```
+
+```{r}
+# Pairwise comparison
+
+emms = emmeans(model, "Treatment")
+contrast(emms, "pairwise", adjust = "Tukey")
+plot(emms)
+```
+
+```{r}
+#Boxplot containing proof of concept data
+
+ggplot(data1, aes(x = Treatment, y = Mucus.per.gram, fill = Treatment)) +
+  geom_boxplot(notch = F) +
+  labs(title = "Mucus Production by Stress Level",
+       x = "Stress Treatment",
+       y = "Mucus Produced (g per g body mass)",
+       color = "Stress") +
+  theme_classic(base_size = 14) +
+  theme(legend.position = "right")
+```
+
+```{r}
+#Summarizing data for mean plot
+
+mean_data <- data1 %>%
+  group_by(Treatment) %>%
+  summarise(
+    n=n(),
+    Mean = mean(Mucus.per.gram, na.rm = TRUE),
+    SE = sd(Mucus.per.gram, na.rm = TRUE) / sqrt(n),
+    CI = SE*qt((1-0.05)/2+0.5,n-1)
+  )
+```
+
+```{r}
+# Plot including means of each treatment
+
+ggplot(mean_data, aes(x = Treatment, y = Mean)) +
+  geom_col(fill = "goldenrod1", width = 0.6) +
+  geom_errorbar(aes(ymin = Mean - CI, ymax = Mean + CI), width = 0.2, linewidth = 1) +
+  labs(title = "Mean Mucus Production by Stress Treatment",
+       x = "Stress Treatment",
+       y = "Mean Mucus (g per g body mass)") +
+  theme_classic(base_size = 14)
+```
